@@ -1,0 +1,16 @@
+# Reusable Prompt & Workflow Templates
+
+templates:
+  summarize_document:
+    description: "Summarize a markdown or YAML document into key takeaways."
+    instructions: |
+      Read the target file using `read_knowledge_file`, then return:
+      1. One-sentence summary
+      2. Up to 5 bullet points of key facts
+      3. Any open questions or gaps
+
+  compare_options:
+    description: "Compare two technical approaches concisely."
+    instructions: |
+      Present a Markdown table comparing Pros, Cons, and Best Use Case,
+      followed by a one-sentence recommendation.

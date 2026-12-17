@@ -1,0 +1,28 @@
+# Reusable agent configuration for OpenRouter free models.
+# Edit this file to swap models, adjust limits, or point to a different prompt.
+
+app:
+  name: "OpenRouter Free Agent"
+  version: "0.1.0"
+
+llm:
+  # "openrouter/free" automatically routes to an available free model
+  # that supports requested features such as tool calling.
+  default_model: "openrouter/free"
+  fallback_models:
+    - "openrouter/free"
+  temperature: 0.2
+  max_tokens: 1024
+  max_retries: 3
+  retry_backoff_seconds: 2
+
+agent:
+  max_steps: 5
+  system_prompt_path: "prompts/system_prompt.md"
+  knowledge_dir: "knowledge"
+
+tools:
+  enabled:
+    - "list_knowledge_files"
+    - "read_knowledge_file"
+    - "calculate"
