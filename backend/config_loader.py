@@ -36,7 +36,15 @@ class ToolsConfig(BaseModel):
         default_factory=lambda: [
             "list_knowledge_files",
             "read_knowledge_file",
+            "search_knowledge",
             "calculate",
+            "web_search",
+            "fetch_webpage",
+            "search_wikipedia",
+            "search_arxiv",
+            "get_weather",
+            "get_stock_info",
+            "search_github_repos",
         ]
     )
 

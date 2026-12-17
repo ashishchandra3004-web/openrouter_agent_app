@@ -11,7 +11,19 @@ import pytest
 from backend.agent import run_agent, stream_agent
 from backend.config_loader import LLMConfig, load_config, load_system_prompt
 from backend.llm import chat_completion, fetch_free_models, stream_chat_completion
-from backend.tools import calculate, list_knowledge_files, read_knowledge_file
+from backend.tools import (
+    calculate,
+    fetch_webpage,
+    get_stock_info,
+    get_weather,
+    list_knowledge_files,
+    read_knowledge_file,
+    search_arxiv,
+    search_github_repos,
+    search_knowledge,
+    search_wikipedia,
+    web_search,
+)
 
 
 def _make_response(content: str = "", tool_calls=None):
@@ -266,6 +278,107 @@ def test_fetch_free_models_filters_and_falls_back():
 
     fallback = fetch_free_models(force_refresh=True, get_fn=failing_get)
     assert [m.id for m in fallback] == ["openrouter/free"]
+
+
+def test_search_knowledge_finds_matching_lines():
+    out = search_knowledge("50 RPD")
+    assert "app_guide.md" in out
+    assert "50 RPD" in out
+
+
+def test_web_search_formats_results():
+    fake_hits = [
+        {"title": "Python Docs", "href": "https://docs.python.org", "body": "Official docs."}
+    ]
+    out = web_search("python docs", max_results=3, search_fn=lambda q, n: fake_hits)
+    assert "Python Docs" in out
+    assert "https://docs.python.org" in out
+    assert "Official docs." in out
+
+
+def test_fetch_webpage_strips_html_and_blocks_localhost():
+    blocked = fetch_webpage("http://127.0.0.1:8000/secret")
+    assert "not allowed" in blocked.lower()
+
+    fake_resp = MagicMock()
+    fake_resp.headers = {"content-type": "text/html; charset=utf-8"}
+    fake_resp.text = "<html><head><title>Demo</title><script>bad()</script></head><body><p>Hello world</p></body></html>"
+
+    out = fetch_webpage(
+        "https://example.com/page",
+        get_fn=lambda *a, **k: fake_resp,
+        validate_host=False,
+    )
+    assert "Title: Demo" in out
+    assert "Hello world" in out
+    assert "bad()" not in out
+
+
+def test_domain_api_tools_with_mocks():
+    wiki_search_resp = MagicMock()
+    wiki_search_resp.json.return_value = {"query": {"search": [{"title": "Alan Turing"}]}}
+    wiki_summary_resp = MagicMock()
+    wiki_summary_resp.json.return_value = {
+        "title": "Alan Turing",
+        "extract": "English mathematician.",
+        "content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Alan_Turing"}},
+    }
+    wiki_calls = iter([wiki_search_resp, wiki_summary_resp])
+    wiki_out = search_wikipedia("Alan Turing", get_fn=lambda *a, **k: next(wiki_calls))
+    assert "Alan Turing" in wiki_out
+    assert "https://en.wikipedia.org/wiki/Alan_Turing" in wiki_out
+
+    arxiv_resp = MagicMock()
+    arxiv_resp.text = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom">
+      <entry>
+        <id>http://arxiv.org/abs/1706.03762</id>
+        <published>2017-06-12T00:00:00Z</published>
+        <title>Attention Is All You Need</title>
+        <summary>Transformer architecture paper.</summary>
+        <author><name>Ashish Vaswani</name></author>
+      </entry>
+    </feed>"""
+    arxiv_out = search_arxiv("transformer", get_fn=lambda *a, **k: arxiv_resp)
+    assert "Attention Is All You Need" in arxiv_out
+    assert "Ashish Vaswani" in arxiv_out
+
+    geo_resp = MagicMock()
+    geo_resp.json.return_value = {
+        "results": [{"name": "Bengaluru", "country": "India", "latitude": 12.97, "longitude": 77.59}]
+    }
+    wx_resp = MagicMock()
+    wx_resp.json.return_value = {
+        "current": {"temperature_2m": 24.5, "apparent_temperature": 25.0, "relative_humidity_2m": 60, "wind_speed_10m": 10.0},
+        "daily": {"time": ["2026-12-17"], "temperature_2m_max": [27.0], "temperature_2m_min": [17.0], "precipitation_probability_max": [10]},
+    }
+    wx_calls = iter([geo_resp, wx_resp])
+    wx_out = get_weather("Bengaluru", get_fn=lambda *a, **k: next(wx_calls))
+    assert "Bengaluru, India" in wx_out
+    assert "24.5°C" in wx_out
+
+    fake_ticker = SimpleNamespace(
+        fast_info={"lastPrice": 150.25, "previousClose": 148.0, "currency": "USD", "marketCap": 1000000}
+    )
+    stock_out = get_stock_info("AAPL", ticker_factory=lambda s: fake_ticker)
+    assert "AAPL" in stock_out
+    assert "150.25 USD" in stock_out
+
+    gh_resp = MagicMock()
+    gh_resp.json.return_value = {
+        "items": [
+            {
+                "full_name": "fastapi/fastapi",
+                "stargazers_count": 80000,
+                "language": "Python",
+                "description": "FastAPI framework",
+                "html_url": "https://github.com/fastapi/fastapi",
+            }
+        ]
+    }
+    gh_out = search_github_repos("fastapi", get_fn=lambda *a, **k: gh_resp)
+    assert "fastapi/fastapi" in gh_out
+    assert "https://github.com/fastapi/fastapi" in gh_out
 
 
 @pytest.mark.integration

@@ -17,7 +17,7 @@ openrouter_agent_app/
 ├── backend/
 │   ├── config_loader.py        # Loads YAML config & Markdown system prompt
 │   ├── llm.py                  # OpenRouter client with 429 retries & fallbacks
-│   ├── tools.py                # Safe tools (read .md/.yaml knowledge, calculate)
+│   ├── tools.py                # Safe tools (local docs, DuckDuckGo web search, webpage fetch, Wikipedia/arXiv/Open-Meteo/yfinance/GitHub APIs, math)
 │   ├── agent.py                # Tool-calling agent loop
 │   └── api.py                  # FastAPI endpoints (/health, /config, /models/free, /chat, /chat/stream)
 ├── frontend/

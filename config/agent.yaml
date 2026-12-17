@@ -17,7 +17,7 @@ llm:
   retry_backoff_seconds: 2
 
 agent:
-  max_steps: 5
+  max_steps: 6
   system_prompt_path: "prompts/system_prompt.md"
   knowledge_dir: "knowledge"
 
@@ -25,4 +25,12 @@ tools:
   enabled:
     - "list_knowledge_files"
     - "read_knowledge_file"
+    - "search_knowledge"
     - "calculate"
+    - "web_search"
+    - "fetch_webpage"
+    - "search_wikipedia"
+    - "search_arxiv"
+    - "get_weather"
+    - "get_stock_info"
+    - "search_github_repos"
